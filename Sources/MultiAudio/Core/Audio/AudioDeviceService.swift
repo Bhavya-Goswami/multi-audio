@@ -241,6 +241,7 @@ final class AudioDeviceService: ObservableObject {
     nonisolated static func setVolume(for id: AudioObjectID, scalar: Float) throws {
         let clamped = max(0, min(1, scalar))
         var setAny = false
+        var lastError: Error?
         for element: AudioObjectPropertyElement in [kAudioObjectPropertyElementMain, 1, 2] {
             var addr = CoreAudioHelpers.address(
                 kAudioDevicePropertyVolumeScalar,
@@ -249,11 +250,18 @@ final class AudioDeviceService: ObservableObject {
             )
             if CoreAudioHelpers.hasProperty(objectID: id, address: &addr),
                CoreAudioHelpers.isPropertySettable(objectID: id, address: &addr) {
-                try CoreAudioHelpers.setProperty(objectID: id, address: &addr, value: Float32(clamped))
-                setAny = true
+                do {
+                    try CoreAudioHelpers.setProperty(objectID: id, address: &addr, value: Float32(clamped))
+                    setAny = true
+                } catch {
+                    lastError = error
+                }
             }
         }
         if !setAny {
+            if let lastError {
+                throw lastError
+            }
             throw MultiAudioError.unsupportedConfiguration("Device does not expose volume control.")
         }
     }

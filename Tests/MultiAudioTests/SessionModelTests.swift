@@ -1,38 +1,48 @@
 import XCTest
+@testable import MultiAudio
 
-/// Lightweight model tests that don't require the app binary as a library.
+/// Unit tests for the session model and multi-output UID convention.
 final class SessionModelTests: XCTestCase {
     func testSessionRequiresTwoDevices() {
-        let invalid = SessionSnapshot(name: "Solo", deviceUIDs: ["a"])
-        let valid = SessionSnapshot(name: "Duo", deviceUIDs: ["a", "b"])
+        let invalid = AudioSession(name: "Solo", deviceUIDs: ["a"])
+        let valid = AudioSession(name: "Duo", deviceUIDs: ["a", "b"])
         XCTAssertFalse(invalid.isValid)
         XCTAssertTrue(valid.isValid)
     }
 
     func testMasterDefaultsToFirstDevice() {
-        let session = SessionSnapshot(name: "Test", deviceUIDs: ["uid-1", "uid-2"])
+        let session = AudioSession(name: "Test", deviceUIDs: ["uid-1", "uid-2"])
         XCTAssertEqual(session.masterDeviceUID, "uid-1")
     }
 
+    func testExplicitMasterIsKept() {
+        let session = AudioSession(name: "Test", deviceUIDs: ["uid-1", "uid-2"], masterDeviceUID: "uid-2")
+        XCTAssertEqual(session.masterDeviceUID, "uid-2")
+    }
+
     func testUIDPrefixConvention() {
-        let prefix = "com.multiaudio.multioutput."
+        let prefix = MultiOutputDeviceService.uidPrefix
         let uid = prefix + UUID().uuidString.lowercased()
+        XCTAssertEqual(prefix, "com.multiaudio.multioutput.")
         XCTAssertTrue(uid.hasPrefix(prefix))
         XCTAssertFalse("AppleUSBAudioEngine:…".hasPrefix(prefix))
     }
-}
 
-/// Mirror of AudioSession validation rules for isolated testing.
-private struct SessionSnapshot {
-    var name: String
-    var deviceUIDs: [String]
-    var masterDeviceUID: String?
-
-    init(name: String, deviceUIDs: [String], masterDeviceUID: String? = nil) {
-        self.name = name
-        self.deviceUIDs = deviceUIDs
-        self.masterDeviceUID = masterDeviceUID ?? deviceUIDs.first
+    func testSessionCodableRoundTrip() throws {
+        let session = AudioSession(
+            name: "Roundtrip",
+            deviceUIDs: ["a", "b"],
+            masterDeviceUID: "b",
+            isFavorite: true,
+            autoReconnect: false,
+            enableDriftCorrection: false
+        )
+        let data = try JSONEncoder().encode(session)
+        let decoded = try JSONDecoder().decode(AudioSession.self, from: data)
+        XCTAssertEqual(decoded.id, session.id)
+        XCTAssertEqual(decoded.name, session.name)
+        XCTAssertEqual(decoded.deviceUIDs, session.deviceUIDs)
+        XCTAssertEqual(decoded.masterDeviceUID, "b")
+        XCTAssertEqual(decoded.isValid, true)
     }
-
-    var isValid: Bool { deviceUIDs.count >= 2 }
 }

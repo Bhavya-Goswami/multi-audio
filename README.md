@@ -103,37 +103,12 @@ No private APIs. No kernel extensions. No virtual audio driver required for mult
 
 ---
 
-## Importing into GitHub
-
-### Option A — GitHub website
-
-1. Create a new empty repository on GitHub (no README/license if this folder already has them)  
-2. In this folder:
-
-```bash
-git remote add origin https://github.com/YOUR_USERNAME/MultiAudio.git
-git branch -M main
-git push -u origin main
-```
-
-### Option B — GitHub CLI
-
-```bash
-gh repo create MultiAudio --public --source=. --remote=origin --push
-```
-
-### Option C — Drag & drop
-
-GitHub → **New repository** → **uploading an existing file** works for small projects, but `git push` (A/B) is preferred so history is preserved.
-
----
-
 ## Known limitations
 
 - Two Bluetooth headsets may have slight latency differences (hardware / A2DP)  
 - Multi-output has no single master volume — adjust each device separately  
 - If a device disconnects mid-session, use **Reconnect**  
-- Unit tests need full **Xcode** (Command Line Tools alone do not ship XCTest)
+- Unit tests are wired up (`swift test`) but need full **Xcode** — Command Line Tools alone do not ship XCTest
 
 ---
 

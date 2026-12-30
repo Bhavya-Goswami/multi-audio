@@ -22,8 +22,11 @@ let package = Package(
                 .linkedFramework("AppKit"),
                 .linkedFramework("ServiceManagement")
             ]
+        ),
+        .testTarget(
+            name: "MultiAudioTests",
+            dependencies: ["MultiAudio"],
+            path: "Tests/MultiAudioTests"
         )
-        // Unit tests require full Xcode (XCTest). Enable when Xcode is installed:
-        // .testTarget(name: "MultiAudioTests", path: "Tests/MultiAudioTests")
     ]
 )

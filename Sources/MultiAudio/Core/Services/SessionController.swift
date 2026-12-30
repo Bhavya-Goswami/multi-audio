@@ -206,11 +206,13 @@ final class SessionController: ObservableObject {
         }
     }
 
-    func setVolume(forDeviceUID uid: String, scalar: Float) {
+    func setVolume(forDeviceUID uid: String, scalar: Float, refreshDevices: Bool = true) {
         guard let device = devices.device(uid: uid) else { return }
         do {
             try AudioDeviceService.setVolume(for: device.id, scalar: scalar)
-            devices.refresh()
+            if refreshDevices {
+                devices.refresh()
+            }
         } catch let error as MultiAudioError {
             lastError = error
         } catch {
